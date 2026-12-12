@@ -1,4 +1,5 @@
 :root {
+  overscroll-behavior-y: none;
   color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #17130c;
@@ -161,6 +162,11 @@ h1 { font: 500 clamp(2.35rem, 4vw, 3.25rem)/1.06 var(--serif); letter-spacing: -
 .load-error, .success-box { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
 .load-error .text-button { margin-left: auto; }
 .success-box { color: #34563a !important; background: #edf3e9; border-color: #d8e5d5; }
+.board-notice {
+  position: fixed; inset-inline-end: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2;
+  max-width: calc(100% - 32px); margin: 0; box-shadow: var(--shadow);
+}
+.board-notice .icon-button { width: 36px; min-height: 36px; flex-shrink: 0; }
 .section-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 17px; }
 .section-heading p { margin-top: 3px; }
 form label, .room-dialog-section label { display: block; margin-bottom: 7px; font-size: .83rem; font-weight: 640; }

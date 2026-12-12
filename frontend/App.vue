@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   ArrowUpRight, BedDouble, CalendarClock, CalendarDays, CircleAlert, CircleCheck, Copy,
-  DoorOpen, LayoutGrid, ListFilter, MessageSquareText, RefreshCw, Search, Sparkles,
+  DoorOpen, LayoutGrid, ListFilter, MessageSquareText, RefreshCw, Search, Sparkles, X,
 } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import GuestView from './components/GuestView.vue'
@@ -137,6 +137,12 @@ async function action(path: string, method: string, message: string, body?: unkn
   }
 }
 
+async function transitionRoom(path: string, message: string, body?: unknown) {
+  const dialog = roomDetails.value
+  const saved = await action(path, 'POST', message, body)
+  if (saved && dialog === roomDetails.value) dialog?.close()
+}
+
 function assign(cleanerId: string | null) {
   if (room.value) void action(`/rooms/${room.value.number}/cleaner`, 'PATCH', 'Cleaner assignment updated.', { cleaner_id: cleanerId })
 }
@@ -144,23 +150,27 @@ function assign(cleanerId: string | null) {
 function checkin() {
   const currentRoom = room.value
   if (currentRoom?.status !== 'ready') return
-  void action(`/rooms/${currentRoom.number}/checkin`, 'POST', `Guest checked into room ${currentRoom.number}.`, {
+  void transitionRoom(`/rooms/${currentRoom.number}/checkin`, `Guest checked in. Room ${currentRoom.number} is occupied.`, {
     request_id: crypto.randomUUID(),
     previous_stay_id: currentRoom.stay_id,
   })
 }
 
 function checkout() {
-  if (room.value?.stay_id) {
-    void action(`/rooms/${room.value.number}/checkout`, 'POST', 'Guest checked out. Cleaning task created.', { stay_id: room.value.stay_id })
-  }
+  const currentRoom = room.value
+  if (!currentRoom?.stay_id) return
+  void transitionRoom(`/rooms/${currentRoom.number}/checkout`, `Guest checked out. Room ${currentRoom.number} is awaiting cleaning.`, {
+    stay_id: currentRoom.stay_id,
+  })
 }
 
-async function complete(id: string) {
-  const cleaning = id === room.value?.cleaning_task_id
-  const dialog = cleaning ? roomDetails.value : null
-  const saved = await action(`/tasks/${id}/complete`, 'POST', cleaning ? 'Room is ready.' : 'Guest task completed.')
-  if (saved) dialog?.close()
+function complete(id: string) {
+  const currentRoom = room.value
+  if (id === currentRoom?.cleaning_task_id) {
+    void transitionRoom(`/tasks/${id}/complete`, `Room ${currentRoom.number} was marked clean and is ready.`)
+  } else {
+    void action(`/tasks/${id}/complete`, 'POST', 'Guest task completed.')
+  }
 }
 
 function reviewed(message: string) {
@@ -241,7 +251,10 @@ onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))
           <button type="button" class="text-button" @click="refresh()">Retry</button>
         </div>
         <p v-if="actionError && !room" class="error-box load-error" role="alert"><CircleAlert :size="17" /> {{ actionError }}</p>
-        <p v-if="notice && !room" class="success-box" role="status"><CircleCheck :size="17" /> {{ notice }}</p>
+        <div v-if="notice && !room" class="success-box board-notice">
+          <CircleCheck :size="17" /><span role="status">{{ notice }}</span>
+          <button class="icon-button" type="button" aria-label="Dismiss notice" @click="notice = ''"><X :size="17" /></button>
+        </div>
 
         <template v-if="section === 'board'">
           <div v-if="!board && loading" class="loading-state" role="status"><RefreshCw :size="19" class="spinning" /> Loading rooms…</div>
