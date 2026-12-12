@@ -100,7 +100,12 @@ defineExpose({ close })
       <div v-for="item in guestItems" :key="item.id" class="detail-item">
         <StickyNote v-if="item.kind === 'note'" :size="17" />
         <ClipboardList v-else :size="17" />
-        <span>{{ item.title }}</span>
+        <span>
+          {{ item.title }}
+          <small v-if="item.kind === 'task'" class="task-assignee">
+            {{ cleaners.find((cleaner) => cleaner.id === item.assignee_id)?.name ?? 'Unassigned' }}
+          </small>
+        </span>
         <button
           v-if="item.kind === 'task' && item.status === 'open'"
           class="text-button"

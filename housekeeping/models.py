@@ -51,6 +51,7 @@ class Task(BaseModel):
     created_at: AwareDatetime
     stay_id: str | None = None
     request_id: UUID | None = None
+    assignee_id: str | None = None
 
 
 class RoomUpdate(BaseModel):
@@ -91,8 +92,12 @@ class RequestItem(Input):
     title: ShortText
 
 
+class ReviewItem(RequestItem):
+    assignee_id: str | None = Field(default=None, max_length=40)
+
+
 class RequestReview(Input):
-    items: list[RequestItem] = Field(max_length=5)
+    items: list[ReviewItem] = Field(max_length=5)
 
 
 class Assignment(Input):

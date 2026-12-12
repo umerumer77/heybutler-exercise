@@ -13,6 +13,7 @@ export interface Task {
   title: string
   status: 'open' | 'completed' | 'cancelled'
   stay_id: string | null
+  assignee_id: string | null
 }
 
 export interface Room {

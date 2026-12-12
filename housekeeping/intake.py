@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 from threading import Lock
 from typing import Annotated, Any, Protocol
 from uuid import UUID
@@ -6,8 +7,8 @@ from uuid import UUID
 import httpx
 from pydantic import Field, StringConstraints
 
-from .board import DomainError, Housekeeping, require_room, review_if_expired, save
-from .models import GuestReceipt, GuestRequest, GuestRequestRecord, Input, RequestItem, Task
+from .board import DomainError, Housekeeping, require_room, review_if_expired, save, validate_cleaner
+from .models import GuestReceipt, GuestRequest, GuestRequestRecord, Input, RequestItem, ReviewItem, Task
 from .storage import Transaction
 
 logger = logging.getLogger(__name__)
@@ -194,7 +195,7 @@ class GuestIntake:
 
         return receipt(housekeeping.store.run(finish))
 
-    def review(self, board: str, request_id: UUID, items: list[RequestItem]) -> GuestReceipt:
+    def review(self, board: str, request_id: UUID, items: list[ReviewItem]) -> GuestReceipt:
         self.housekeeping.ensure_board(board)
         path = f"{board}/guest_requests/{request_id}"
 
@@ -207,6 +208,10 @@ class GuestIntake:
             room = require_room(transaction, board, current.room)
             if items and (room.status != "occupied" or room.stay_id != current.stay_id):
                 raise DomainError(409, "This stay has ended. You can close the request without adding an item.")
+            for item in items:
+                if item.kind == "note" and item.assignee_id is not None:
+                    raise DomainError(422, "Only tasks can have an assignee.")
+                validate_cleaner(item.assignee_id)
             current.task_ids = add_items(transaction, board, current, items, source="staff")
             current.status = "reviewed"
             save(transaction, path, current)
@@ -224,7 +229,7 @@ def require_request(transaction: Transaction, path: str) -> GuestRequestRecord:
 
 def add_items(
     transaction: Transaction, board: str, request: GuestRequestRecord,
-    items: list[RequestItem], *, source: str,
+    items: Sequence[RequestItem], *, source: str,
 ) -> list[str]:
     ids = []
     for index, item in enumerate(items, start=1):
@@ -232,6 +237,7 @@ def add_items(
             id=f"request-{request.id}-{index}", room=request.room, kind=item.kind,
             title=item.title, created_at=request.created_at, stay_id=request.stay_id,
             source=source, request_id=request.id,
+            assignee_id=item.assignee_id if isinstance(item, ReviewItem) else None,
         )
         save(transaction, f"{board}/tasks/{task.id}", task)
         ids.append(task.id)

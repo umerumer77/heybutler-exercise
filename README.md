@@ -2,6 +2,8 @@
 
 A mobile housekeeping board and guest request form for the Butler AI engineering exercise. The bare deployment URL gives a new browser its own board of ten fictional rooms numbered 101–110. Use **Copy board link** to open the same board in a second browser. The **Guest view** link carries the same board ID, so requests from that link appear on the staff board.
 
+For a reviewer walkthrough and the design rationale, see the [assignment guide](docs/assignment.md).
+
 ## Run locally
 
 Use Python 3.12 or newer and Node 22.12 or newer. In one terminal, install the backend dependencies and run the API.

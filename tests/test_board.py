@@ -237,6 +237,28 @@ def test_unclear_message_or_provider_failure_is_recoverable(store, headers, prov
         assert client.get("/api/board").json()["reviews"] == []
 
 
+def test_review_assigns_tasks_without_changing_the_rooms_cleaner(client):
+    payload = {"request_id": str(uuid4()), "room": "105", "message": "Can you sort out the thing from earlier?"}
+    assert client.post("/api/guest/requests", json=payload).json()["status"] == "needs_review"
+    assert client.patch("/api/rooms/105/cleaner", json={"cleaner_id": "luis"}).status_code == 204
+    url = f"/api/guest/requests/{payload['request_id']}/review"
+    task = {"kind": "task", "title": "Deliver fresh pillowcases", "assignee_id": "maya"}
+    note = {"kind": "note", "title": "Guest is out until 2 pm"}
+
+    for invalid in ({**task, "assignee_id": "unknown"}, {**note, "assignee_id": "maya"}):
+        assert client.post(url, json={"items": [task, invalid]}).status_code == 422
+        assert room(client, "105")["tasks"] == []
+
+    resolution = {"items": [task, note]}
+    first = client.post(url, json=resolution)
+    assert first.status_code == 200
+    assert first.json()["created_items"] == 2
+    assert client.post(url, json=resolution).json() == first.json()
+    current = room(client, "105")
+    assert current["cleaner_id"] == "luis"
+    assert [(item["kind"], item["assignee_id"]) for item in current["tasks"]] == [("task", "maya"), ("note", None)]
+
+
 def test_interrupted_automatic_processing_surfaces_for_staff(store, headers):
     now = NOW
 

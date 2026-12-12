@@ -1,0 +1,36 @@
+# Roomline · Butler AI engineering exercise
+
+[Live demo](https://heybutler-exercise.vercel.app/) · [Source code](https://github.com/umerumer77/heybutler-exercise)
+
+I called it **Roomline** because the room connects the work. Staff can see what the current guest needs, track cleaning after checkout, and know when the room is ready again.
+
+## Try the demo
+
+1. Open **Guest view**, choose an occupied room, and send “Please bring two fresh towels and clean after 2 pm.” The room shows the housekeeping items, including the quantity and timing.
+2. Send “Could you book breakfast for me?” **Needs review** shows the original message. Staff can add a task or note, or close the request after handling it. When assigning a task, each cleaner’s option shows their open workload. **View pending tasks** lists the rooms and work behind that count.
+3. On the staff board, open an **Occupied** room and select **Check out guest**. It moves to **Dirty** and gets a cleaning task. Assign a cleaner and select **Mark cleaned** to move it to **Ready**. From a Ready room, use **Check in guest** to start a new stay.
+
+**Copy board link** opens the same demo board in another browser. The guest link also uses that board, so staff see requests from the correct demo rooms.
+
+## Labels, colours and layout
+
+I used **Occupied**, **Dirty** and **Ready** because each label tells staff what they can do next. **Needs review** marks messages that need a staff decision. The warm neutral background keeps attention on the board, with muted blue for Occupied, amber for Dirty and green for Ready. Icons and text reinforce the colours. On mobile, Housekeeping and Needs review stay within reach in the bottom navigation while the room list scrolls.
+
+## Why this stack
+
+- **Vue 3, TypeScript and Vite** gave me a small frontend for the staff board and guest form, with typed data from the API.
+- **Python, FastAPI and Pydantic** handle the room rules, validate incoming data and expose API documentation.
+- **Firestore** stores the hosted demo. A transaction saves related changes together when an update affects the room and its cleaning task. **SQLite** makes local development and tests easy to run.
+- **Vercel** gives the reviewer one public URL for the frontend and API.
+
+## How Gemini fits in
+
+I chose Gemini to interpret natural guest messages and return structured output that the Python backend can validate. The system prompt asks for a **task** for a concrete housekeeping action, a **note** for a preference or restriction, and **review** for unclear or out-of-scope requests. Each proposed item includes an exact quote from the guest’s message. Python checks that quote, validates the output and confirms the stay is still active before saving room items.
+
+The default model is `gemini-3.5-flash-lite`. The primary key is configured on the server as `GEMINI_API_KEY_1`, with up to three optional backup slots. Roomline tries a backup when Gemini rejects a key as invalid or expired. If a quota is reached, Gemini fails, or the response calls for a staff decision, Roomline sends the original message to **Needs review**.
+
+## Messy updates and arrival priority
+
+Booking systems can send a check-in or checkout to the API. Roomline records the event ID to catch repeats and compares the time the event happened with the room’s latest booking update. This keeps a late checkout from undoing a newer check-in. Rooms with an arrival today appear first within their status group, using the hotel’s local date.
+
+I used Codex to help implement and verify the exercise. The [README](../README.md) has local setup, the booking update examples and test commands.

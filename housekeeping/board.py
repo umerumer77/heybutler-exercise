@@ -27,6 +27,7 @@ CLEANERS = [
     Cleaner(id="luis", name="Luis Santos", initials="LS"),
     Cleaner(id="amina", name="Amina Okafor", initials="AO"),
 ]
+CLEANER_IDS = frozenset(cleaner.id for cleaner in CLEANERS)
 REVIEW_AFTER = timedelta(seconds=45)
 MAX_BOOKING_EVENTS = 300
 
@@ -57,6 +58,11 @@ def require_task(transaction: Transaction, board: str, task_id: str) -> Task:
     if document is None:
         raise DomainError(404, "Task not found.")
     return Task.model_validate(document)
+
+
+def validate_cleaner(cleaner_id: str | None) -> None:
+    if cleaner_id is not None and cleaner_id not in CLEANER_IDS:
+        raise DomainError(422, "Choose a cleaner from the roster.")
 
 
 class Housekeeping:
@@ -162,8 +168,7 @@ class Housekeeping:
 
     def assign(self, board: str, number: str, cleaner_id: str | None) -> RoomUpdate:
         self.ensure_board(board)
-        if cleaner_id is not None and cleaner_id not in {cleaner.id for cleaner in CLEANERS}:
-            raise DomainError(422, "Choose a cleaner from the roster.")
+        validate_cleaner(cleaner_id)
 
         def write(transaction: Transaction) -> RoomUpdate:
             room = require_room(transaction, board, number)

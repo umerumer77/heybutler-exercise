@@ -67,8 +67,10 @@ const pageTitle = computed(() => ({
 })[section.value])
 
 function showSection(next: Section) {
+  const changed = section.value !== next
   section.value = next
   notice.value = ''
+  if (changed) window.scrollTo(0, 0)
   if (next === 'review') void refresh()
 }
 
@@ -290,7 +292,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))
             <div v-else class="lanes">
               <section v-for="group in displayedGroups" :key="group.id" class="lane" :class="group.id" :aria-label="group.label">
                 <header class="lane-heading">
-                  <span class="lane-dot"></span>
+                  <component :is="group.icon" :size="18" aria-hidden="true" />
                   <h2>{{ group.label }}</h2>
                   <span class="lane-count">{{ visibleRooms.filter((item) => item.status === group.id).length }}</span>
                 </header>
@@ -302,7 +304,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))
           </template>
         </template>
         <template v-else>
-          <ReviewQueue v-if="board" :reviews="board.reviews" :rooms="board.rooms" @changed="reviewed" />
+          <ReviewQueue v-if="board" :reviews="board.reviews" :rooms="board.rooms" :cleaners="board.cleaners" @changed="reviewed" />
           <div v-else-if="loading" class="loading-state" role="status">Loading guest requests…</div>
         </template>
       </main>
