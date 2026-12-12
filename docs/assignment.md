@@ -20,10 +20,12 @@ I used **Occupied**, **Dirty** and **Ready** because each label tells staff what
 
 ## Why this stack
 
-- **Vue 3, TypeScript and Vite** gave me a small frontend for the staff board and guest form, with typed data from the API.
-- **Python, FastAPI and Pydantic** handle the room rules, validate incoming data and expose API documentation.
-- **Firestore** stores the hosted demo. A transaction saves related changes together when an update affects the room and its cleaning task. **SQLite** makes local development and tests easy to run.
-- **Vercel** gives the reviewer one public URL for the frontend and API.
+Butler AI’s job description mentions Vue/Nuxt dashboards and Python APIs, and lists FastAPI and Firestore in its core stack. I chose **Vue 3**, **Python with FastAPI** and **Firestore** so the exercise would give me practice with the tools I’d use in the role.
+
+- **Vue 3** powers the staff board and guest form. I added **TypeScript** to make the API data types explicit and chose **Vite** for a simple build for this small app.
+- **FastAPI** exposes the room and guest request endpoints. **Pydantic** validates API inputs and Gemini’s structured output.
+- **Firestore** stores the hosted demo. A transaction saves a room’s status and its cleaning task together. **SQLite** keeps local development and tests easy to run.
+- **Vercel** serves the frontend and API from one public URL, so reviewers can open the demo directly.
 
 ## How Gemini fits in
 

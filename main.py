@@ -172,7 +172,7 @@ def create_app(
     def frontend():
         index = DIST / "index.html"
         if index.is_file():
-            return FileResponse(index, headers={"Cache-Control": "no-cache"})
+            return FileResponse(index, headers={"Cache-Control": "no-store"})
         logger.info("No built frontend found at %s", DIST)
         return JSONResponse(
             status_code=503, content={"detail": "Open the Vite development URL or run npm run build."},

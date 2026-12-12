@@ -58,6 +58,18 @@ def room(client, number):
     return next(value for value in response.json()["rooms"] if value["number"] == number)
 
 
+def test_frontend_pages_do_not_cache_build_asset_references(client, monkeypatch, tmp_path):
+    html = '<script type="module" src="/assets/current-build.js"></script>'
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    monkeypatch.setattr("main.DIST", tmp_path)
+
+    for path in ("/", "/guest", "/docs"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.headers["Cache-Control"] == "no-store"
+        assert response.text == html
+
+
 def booking(event_id, kind, at, room_number="101"):
     return {"event_id": event_id, "type": kind, "room": room_number, "occurred_at": at}
 

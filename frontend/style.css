@@ -35,6 +35,8 @@ h1, h2, h3, p { margin: 0; }
 svg { flex-shrink: 0; vertical-align: middle; }
 :where(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .muted { color: var(--muted); line-height: 1.55; }
+.startup { padding: 24px; }
+.startup a { color: var(--accent); text-decoration: underline; }
 .skip-link { position: fixed; pointer-events: none; opacity: 0; top: 10px; left: 10px; z-index: 3; }
 .skip-link:focus { pointer-events: auto; opacity: 1; padding: 12px; background: var(--white); }
 
