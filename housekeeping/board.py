@@ -144,7 +144,7 @@ class Housekeeping:
                         (
                             task for task in tasks_by_room[room.number]
                             if task.id == room.cleaning_task_id
-                            or (task.kind != "cleaning" and task.stay_id == room.stay_id)
+                            or (task.kind != "cleaning" and room.has_active_stay(task.stay_id))
                         ),
                         key=lambda task: (task.status != "open", task.created_at, task.id),
                     ),
@@ -235,8 +235,8 @@ class Housekeeping:
                     raise DomainError(409, "This room has a newer cleaning status. Refresh the board.")
                 room.status = "ready"
                 save(transaction, room_path(board, room.number), room)
-            elif room.stay_id != task.stay_id:
-                raise DomainError(409, "This task belongs to a previous stay.")
+            elif not room.has_active_stay(task.stay_id):
+                raise DomainError(409, "This task belongs to a stay that has ended.")
             task.status = "completed"
             save(transaction, f"{board}/tasks/{task.id}", task)
             return RoomUpdate(room=room, task=task)

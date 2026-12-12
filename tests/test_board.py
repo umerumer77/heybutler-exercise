@@ -172,6 +172,36 @@ def test_cleaner_checkout_and_complete_are_consistent_under_retries(client):
     assert room(client, "101")["status"] == "ready"
 
 
+@pytest.mark.parametrize("checkout_source", ["staff", "booking"])
+def test_checkout_removes_guest_items_from_the_active_room(client, checkout_source):
+    guest_request = {
+        "request_id": str(uuid4()), "room": "101", "message": "Can I have two towels and cleaning after 2 pm?",
+    }
+    assert client.post("/api/guest/requests", json=guest_request).json()["status"] == "converted"
+    review_request = {"request_id": str(uuid4()), "room": "101", "message": "Could you arrange breakfast?"}
+    assert client.post("/api/guest/requests", json=review_request).json()["status"] == "needs_review"
+
+    occupied = room(client, "101")
+    guest_task = next(task for task in occupied["tasks"] if task["kind"] == "task")
+    assert any(task["kind"] == "note" for task in occupied["tasks"])
+    if checkout_source == "staff":
+        response = client.post("/api/rooms/101/checkout", json={"stay_id": occupied["stay_id"]})
+        assert response.status_code == 204
+    else:
+        response = client.post("/api/booking-events", json=booking("leave-101", "checkout", NOW.isoformat()))
+        assert response.json()["status"] == "applied"
+
+    dirty = room(client, "101")
+    assert dirty["status"] == "dirty"
+    assert [(task["kind"], task["status"]) for task in dirty["tasks"]] == [("cleaning", "open")]
+    assert client.post(f"/api/tasks/{guest_task['id']}/complete").status_code == 409
+    assert client.post(f"/api/tasks/{dirty['cleaning_task_id']}/complete").status_code == 204
+    ready = room(client, "101")
+    assert ready["status"] == "ready"
+    assert [(task["kind"], task["status"]) for task in ready["tasks"]] == [("cleaning", "completed")]
+    assert [review["id"] for review in client.get("/api/board").json()["reviews"]] == [review_request["request_id"]]
+
+
 def test_exact_butler_jsonl_fixture(client, store, headers):
     fixture = Path(__file__).resolve().parents[1] / "events.jsonl"
     events = [json.loads(line) for line in fixture.read_text(encoding="utf-8").splitlines()]

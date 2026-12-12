@@ -89,7 +89,7 @@ defineExpose({ close })
       </div>
     </section>
 
-    <section class="room-dialog-section">
+    <section v-if="room.status === 'occupied'" class="room-dialog-section">
       <h3>Guest tasks and notes</h3>
       <div v-if="reviewCount" class="room-review">
         <MessageSquareText :size="18" />

@@ -42,7 +42,10 @@ let refreshSequence = 0
 const room = computed(() => board.value?.rooms.find((item) => item.number === selectedRoom.value))
 const reviewCountsByRoom = computed(() => {
   const counts = new Map<string, number>()
+  const activeStays = new Map(board.value?.rooms.filter((room) => room.status === 'occupied')
+    .map((room) => [room.number, room.stay_id]))
   for (const review of board.value?.reviews ?? []) {
+    if (activeStays.get(review.room) !== review.stay_id) continue
     counts.set(review.room, (counts.get(review.room) ?? 0) + 1)
   }
   return counts
@@ -107,18 +110,15 @@ function updateRoom({ room: changedRoom, task }: RoomUpdate) {
   const previous = currentBoard.rooms[index]
   if (!previous) return
 
-  const tasks = previous.tasks.filter((item) =>
-    item.id !== task?.id && (item.kind === 'cleaning'
-      ? item.id === changedRoom.cleaning_task_id
-      : item.stay_id === changedRoom.stay_id),
-  )
-  if (task && (task.kind === 'cleaning' ? task.id === changedRoom.cleaning_task_id : task.stay_id === changedRoom.stay_id)) {
-    tasks.push(task)
-  }
+  const tasks = previous.tasks.filter((item) => item.id !== task?.id)
+  if (task) tasks.push(task)
+  const hasActiveStay = changedRoom.status === 'occupied' && changedRoom.stay_id !== null
   currentBoard.rooms[index] = {
     ...changedRoom,
     arrives_today: changedRoom.arrival_date === currentBoard.hotel_date,
-    tasks,
+    tasks: tasks.filter((item) => item.kind === 'cleaning'
+      ? item.id === changedRoom.cleaning_task_id
+      : hasActiveStay && item.stay_id === changedRoom.stay_id),
   }
   currentBoard.rooms.sort((left, right) =>
     Number(right.arrives_today) - Number(left.arrives_today) || left.number.localeCompare(right.number),

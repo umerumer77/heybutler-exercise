@@ -34,6 +34,9 @@ class Room(BaseModel):
     last_booking_at: AwareDatetime | None = None
     last_booking_type: Literal["checkin", "checkout"] | None = None
 
+    def has_active_stay(self, stay_id: str | None) -> bool:
+        return self.status == "occupied" and stay_id is not None and self.stay_id == stay_id
+
 
 class Cleaner(BaseModel):
     id: str

@@ -181,7 +181,7 @@ class GuestIntake:
             current = review_if_expired(current, housekeeping.clock())
             room = require_room(transaction, board, current.room)
             if current.status == "processing":
-                if room.status != "occupied" or room.stay_id != current.stay_id:
+                if not room.has_active_stay(current.stay_id):
                     current.status = "needs_review"
                     current.reason = "The guest's stay changed while the request was processed."
                 elif reason:
@@ -206,7 +206,7 @@ class GuestIntake:
             if current.status != "needs_review":
                 raise DomainError(409, "This request is no longer waiting for review.")
             room = require_room(transaction, board, current.room)
-            if items and (room.status != "occupied" or room.stay_id != current.stay_id):
+            if items and not room.has_active_stay(current.stay_id):
                 raise DomainError(409, "This stay has ended. You can close the request without adding an item.")
             for item in items:
                 if item.kind == "note" and item.assignee_id is not None:
