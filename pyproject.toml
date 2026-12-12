@@ -1,5 +1,0 @@
-[tool.vercel.scripts]
-build = "npm ci --include=dev && npm run build"
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]

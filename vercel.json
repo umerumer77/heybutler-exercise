@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm ci --include=dev && npm run build",
   "functions": {
     "main.py": {
       "excludeFiles": "{node_modules/**,frontend/**,tests/**,.data/**,.venv/**}"
