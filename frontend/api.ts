@@ -35,7 +35,7 @@ function boardId(): string {
   return activeBoardId
 }
 
-export function boardLink(path: '/' | '/guest'): string {
+export function boardLink(path: '/' | '/guest' | '/docs'): string {
   return `${path}?board=${boardId()}`
 }
 

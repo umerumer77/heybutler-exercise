@@ -33,4 +33,8 @@ The default model is `gemini-3.5-flash-lite`. The primary key is configured on t
 
 Booking systems can send a check-in or checkout to the API. Roomline records the event ID to catch repeats and compares the time the event happened with the room’s latest booking update. This keeps a late checkout from undoing a newer check-in. Rooms with an arrival today appear first within their status group, using the hotel’s local date.
 
-I used Codex to help implement and verify the exercise. The [README](../README.md) has local setup, the booking update examples and test commands.
+## Tests and trade-offs
+
+The tests cover room transitions, cleaner assignment, duplicate and late booking events, and what happens when Gemini succeeds, fails or reaches its quota. The [README](https://github.com/umerumer77/heybutler-exercise/blob/main/README.md) has the commands and sample booking events.
+
+The demo uses fictional rooms and a shared board link so anyone can try it. For a live hotel, I’d add staff sign-in, verified guest stay links, and authenticated updates from a real property management system. I used Codex to help implement and verify the exercise.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  ArrowUpRight, BedDouble, CalendarClock, CalendarDays, CircleAlert, CircleCheck, Copy,
+  ArrowUpRight, BedDouble, BookOpen, CalendarClock, CalendarDays, CircleAlert, CircleCheck, Copy,
   DoorOpen, LayoutGrid, ListFilter, MessageSquareText, RefreshCw, Search, Sparkles, X,
 } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
@@ -14,6 +14,7 @@ import type { Board, RoomStatus, RoomUpdate } from './types'
 const isGuest = location.pathname.replace(/\/$/, '') === '/guest'
 const staffLink = boardLink('/')
 const guestLink = boardLink('/guest')
+const guideLink = boardLink('/docs')
 const sections = [
   { key: 'board', label: 'Housekeeping', icon: LayoutGrid },
   { key: 'review', label: 'Needs review', icon: MessageSquareText },
@@ -238,6 +239,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))
           <button class="icon-button" type="button" aria-label="Copy board link" title="Copy board link" @click="copyBoardLink">
             <Copy :size="16" />
           </button>
+          <a :href="guideLink" class="icon-button" aria-label="Assignment guide" title="Assignment guide"><BookOpen :size="17" /></a>
           <a :href="guestLink" class="button secondary guest-link">Guest view <ArrowUpRight :size="16" /></a>
         </div>
       </header>

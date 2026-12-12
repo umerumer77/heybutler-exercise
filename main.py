@@ -168,6 +168,7 @@ def create_app(
 
     @application.get("/", include_in_schema=False)
     @application.get("/guest", include_in_schema=False)
+    @application.get("/docs", include_in_schema=False)
     def frontend():
         index = DIST / "index.html"
         if index.is_file():

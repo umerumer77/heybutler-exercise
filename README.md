@@ -2,7 +2,7 @@
 
 A mobile housekeeping board and guest request form for the Butler AI engineering exercise. The bare deployment URL gives a new browser its own board of ten fictional rooms numbered 101–110. Use **Copy board link** to open the same board in a second browser. The **Guest view** link carries the same board ID, so requests from that link appear on the staff board.
 
-For a reviewer walkthrough and the design rationale, see the [assignment guide](docs/assignment.md).
+For a reviewer walkthrough and the design rationale, see the [live assignment guide](https://heybutler-exercise.vercel.app/docs) or its [Markdown source](docs/assignment.md).
 
 ## Run locally
 
@@ -61,7 +61,7 @@ The API tests can also run against a local Firestore emulator. Set `FIRESTORE_EM
 
 1. Create a Firebase project and a Firestore Standard database. Apply the rules in `firestore.rules` to the **demo project** so Firestore client SDKs cannot read or write the data directly. Use a dedicated runtime service account with the required Firestore data access in that project.
 2. Add `STORAGE_BACKEND=firestore`, `FIRESTORE_PROJECT_ID`, `FIRESTORE_SERVICE_ACCOUNT_JSON`, and `GEMINI_API_KEY_1` to the Vercel project's server environment. Keep credentials out of `VITE_*` variables and version control. For a demo accessible to UK reviewers, use keys from a Gemini API project on the paid tier. See the [Gemini API terms](https://aistudio.google.com/docs/terms#use-restrictions). Set `HOTEL_TIMEZONE` if needed.
-3. Import the root directory as a **FastAPI** project. Vercel installs Python dependencies from `requirements.txt` and runs the Vite build configured in `vercel.json`. FastAPI serves the dashboard at `/`, the guest form at `/guest`, and the API under `/api`.
+3. Import the root directory as a **FastAPI** project. Vercel installs Python dependencies from `requirements.txt` and runs the Vite build configured in `vercel.json`. FastAPI serves the dashboard at `/`, the guest form at `/guest`, the assignment guide at `/docs`, and the API under `/api`.
 4. Check the production URL from a signed-out browser on desktop and phone. Test a fresh guest request, the four booking events, and a room checkout. Use the production URL for the submission.
 
 ## Decisions and trade-offs
