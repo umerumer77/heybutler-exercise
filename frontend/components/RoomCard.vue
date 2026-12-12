@@ -3,17 +3,16 @@ import { BedDouble, CalendarClock, ChevronRight, UserRound } from '@lucide/vue'
 import { computed } from 'vue'
 import type { Cleaner, Room } from '../types'
 
-const props = defineProps<{ room: Room; cleaner?: Cleaner }>()
+const props = defineProps<{ room: Room; cleaner?: Cleaner; reviewCount: number }>()
 defineEmits<{ open: [] }>()
 
-const openRequests = computed(() =>
-  props.room.tasks.filter((task) => task.kind !== 'cleaning' && task.status === 'open').length,
-)
-
-const detail = computed(() => {
-  if (openRequests.value) return `${openRequests.value} ${openRequests.value === 1 ? 'guest item' : 'guest items'}`
-  return props.room.status === 'occupied' ? 'Guest in house' : 'Ready for arrival'
+const guestItemCount = computed(() => {
+  const openItems = props.room.status === 'occupied'
+    ? props.room.tasks.filter((task) => task.kind !== 'cleaning' && task.status === 'open').length
+    : 0
+  return openItems + props.reviewCount
 })
+const guestItemLabel = computed(() => `${guestItemCount.value} ${guestItemCount.value === 1 ? 'guest item' : 'guest items'}`)
 </script>
 
 <template>
@@ -21,11 +20,14 @@ const detail = computed(() => {
     class="room-card"
     :class="{ 'priority-card': room.arrives_today }"
     type="button"
-    :aria-label="`Open room ${room.number}, ${room.status}${room.arrives_today ? ', arrival today' : ''}`"
+    :aria-label="`Open room ${room.number}, ${room.status}${room.arrives_today ? ', arrival today' : ''}${guestItemCount ? `, ${guestItemLabel}` : ''}`"
     @click="$emit('open')"
   >
     <div class="room-card-head">
-      <span class="room-icon"><BedDouble :size="20" :stroke-width="1.65" /></span>
+      <span class="room-icon" aria-hidden="true">
+        <BedDouble :size="20" :stroke-width="1.65" />
+        <span v-if="guestItemCount" class="room-item-count" :title="guestItemLabel">{{ guestItemCount }}</span>
+      </span>
       <ChevronRight class="card-chevron" :size="17" aria-hidden="true" />
     </div>
     <div class="room-identity">
@@ -39,7 +41,7 @@ const detail = computed(() => {
         <UserRound v-else :size="15" />
         {{ cleaner?.name ?? 'Unassigned' }}
       </span>
-      <span v-else-if="!room.arrives_today">{{ detail }}</span>
+      <span v-else-if="!room.arrives_today">{{ room.status === 'occupied' ? 'Guest in house' : 'Ready for arrival' }}</span>
     </div>
   </button>
 </template>

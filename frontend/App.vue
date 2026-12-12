@@ -40,9 +40,13 @@ const selectedRoom = ref<string | null>(null)
 const roomDetails = ref<InstanceType<typeof RoomDetails> | null>(null)
 let refreshSequence = 0
 const room = computed(() => board.value?.rooms.find((item) => item.number === selectedRoom.value))
-const roomReviewCount = computed(() =>
-  board.value?.reviews.filter((review) => review.room === selectedRoom.value).length ?? 0,
-)
+const reviewCountsByRoom = computed(() => {
+  const counts = new Map<string, number>()
+  for (const review of board.value?.reviews ?? []) {
+    counts.set(review.room, (counts.get(review.room) ?? 0) + 1)
+  }
+  return counts
+})
 const cleanerById = computed(() => new Map(board.value?.cleaners.map((cleaner) => [cleaner.id, cleaner])))
 const counts = computed(() => ({
   occupied: board.value?.rooms.filter((item) => item.status === 'occupied').length ?? 0,
@@ -299,7 +303,8 @@ onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))
                   <span class="lane-count">{{ visibleRooms.filter((item) => item.status === group.id).length }}</span>
                 </header>
                 <RoomCard v-for="item in visibleRooms.filter((entry) => entry.status === group.id)" :key="item.number"
-                  :room="item" :cleaner="item.cleaner_id ? cleanerById.get(item.cleaner_id) : undefined" @open="openRoom(item.number)" />
+                  :room="item" :cleaner="item.cleaner_id ? cleanerById.get(item.cleaner_id) : undefined"
+                  :review-count="reviewCountsByRoom.get(item.number) ?? 0" @open="openRoom(item.number)" />
                 <p v-if="!visibleRooms.some((item) => item.status === group.id)" class="lane-empty">No {{ group.label.toLowerCase() }} rooms</p>
               </section>
             </div>
@@ -312,7 +317,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))
       </main>
     </div>
     <RoomDetails v-if="room && board" ref="roomDetails" :key="room.number" :room="room" :cleaners="board.cleaners"
-      :busy="busy || loading" :saving="busy" :review-count="roomReviewCount" :success="notice"
+      :busy="busy || loading" :saving="busy" :review-count="reviewCountsByRoom.get(room.number) ?? 0" :success="notice"
       :error="actionError || (notice ? '' : loadError)"
       @close="selectedRoom = null" @review="showSection('review')"
       @assign="assign" @checkin="checkin" @checkout="checkout" @complete="complete" />

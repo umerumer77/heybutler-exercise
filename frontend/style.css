@@ -142,6 +142,13 @@ h1 { font: 500 clamp(2.35rem, 4vw, 3.25rem)/1.06 var(--serif); letter-spacing: -
 .room-card.priority-card { border-inline-start: 3px solid #bd8a42; padding-inline-start: 10px; }
 .room-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
 .room-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 7px; background: #f5f1e9; color: #6d5e46; }
+.room-card .room-icon { position: relative; }
+.room-item-count {
+  position: absolute; inset-block-start: -5px; inset-inline-end: -5px;
+  display: grid; place-items: center; min-width: 18px; min-height: 18px; padding: 0 3px;
+  border: 2px solid var(--white); border-radius: 999px; background: var(--ink); color: var(--white);
+  font-size: .65rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
 .card-chevron { color: #817560; }
 .room-identity { display: flex; flex-direction: column; gap: 3px; }
 .room-identity strong { font-size: 1rem; font-weight: 720; font-variant-numeric: tabular-nums; }
