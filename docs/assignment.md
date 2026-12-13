@@ -1,44 +1,58 @@
-# Roomline · Butler AI engineering exercise
+# Roomline
 
 [Live demo](https://heybutler-exercise.vercel.app/) · [Source code](https://github.com/umerumer77/heybutler-exercise)
 
-I used Codex to brainstorm how guests and hotel staff would use Roomline. Once I understood how guest requests reach staff and how rooms move from checkout to ready, I started building. I spent about 2.5 hours on implementation and used Codex to help with coding and testing.
+## How it works
 
-I called it **Roomline** because the room connects the work. Staff can see what the current guest needs, track cleaning after checkout, and know when the room is ready again.
+<div class="guide-flows">
+  <section class="guide-flow" aria-labelledby="staff-flow">
+    <h3 id="staff-flow">Staff board</h3>
+    <ol class="flow-steps">
+      <li>
+        <div class="flow-node occupied"><strong>Occupied</strong></div>
+        <div class="flow-arrow"><span aria-hidden="true">↓</span> Check out guest</div>
+      </li>
+      <li>
+        <div class="flow-node dirty"><strong>Dirty</strong><span>A cleaning task is created. Staff can assign a cleaner.</span></div>
+        <div class="flow-arrow"><span aria-hidden="true">↓</span> Mark cleaned</div>
+      </li>
+      <li><div class="flow-node ready"><strong>Ready</strong><span>Check in the next guest to return to Occupied.</span></div></li>
+    </ol>
+  </section>
+  <section class="guide-flow" aria-labelledby="guest-flow">
+    <h3 id="guest-flow">Guest view</h3>
+    <ol class="flow-steps">
+      <li>
+        <div class="flow-node"><strong>Choose an occupied room</strong><span>Write a request in your own words.</span></div>
+        <div class="flow-arrow" aria-hidden="true">↓</div>
+      </li>
+      <li>
+        <div class="flow-node"><strong>Gemini interprets the message</strong><span>Roomline checks the result.</span></div>
+        <ul class="flow-outcomes">
+          <li class="flow-node ready"><strong>Task or note</strong><span>A clear housekeeping request appears in the room.</span></li>
+          <li class="flow-node dirty"><strong>Needs review</strong><span>Staff see the original message if it needs a decision or AI processing fails.</span></li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+</div>
 
-## Try the demo
+Use **Copy board link** to share the same rooms, tasks and requests across browsers. **Guest view** uses the board you opened it from.
 
-1. Open **Guest view**, choose an occupied room, and send “Please bring two fresh towels and clean after 2 pm.” The room shows the housekeeping items, including the quantity and timing.
-2. Send “Could you book breakfast for me?” **Needs review** shows the original message. Staff can add a task or note, or close the request after handling it. When assigning a task, each cleaner’s option shows their open workload. **View pending tasks** lists the rooms and work behind that count.
-3. On the staff board, open an **Occupied** room and select **Check out guest**. It moves to **Dirty** and gets a cleaning task. Assign a cleaner and select **Mark cleaned** to move it to **Ready**. From a Ready room, use **Check in guest** to start a new stay.
+## Design and tech choices
 
-**Copy board link** opens the same demo board in another browser. The guest link also uses that board, so staff see requests from the correct demo rooms.
+I called it **Roomline** because every task and guest request connects to a room. Blue, amber and green mark **Occupied**, **Dirty** and **Ready** alongside text and icons. On mobile, the bottom navigation keeps the staff board and review queue within reach.
 
-## Labels, colours and layout
+I chose **Vue 3**, **Python with FastAPI**, and **Firestore** because Butler AI uses them. **TypeScript** describes the data the frontend expects, **Vite** builds it, and **Pydantic** validates API inputs and Gemini’s output. Firestore saves room changes and their cleaning tasks together. **SQLite** supports local development, and **Vercel** gives reviewers one public URL.
 
-I used **Occupied**, **Dirty** and **Ready** because each label tells staff what they can do next. **Needs review** marks messages that need a staff decision. The warm neutral background keeps attention on the board, with muted blue for Occupied, amber for Dirty and green for Ready. Icons and text reinforce the colours. On mobile, Housekeeping and Needs review stay within reach in the bottom navigation while the room list scrolls.
+## How I used AI
 
-## Why this stack
+I brainstormed the staff and guest workflows with Codex before building. Implementation took about 2.5 hours, with Codex helping with coding and tests.
 
-Butler AI’s job description mentions Vue/Nuxt dashboards and Python APIs, and lists FastAPI and Firestore in its core stack. I chose **Vue 3**, **Python with FastAPI** and **Firestore** so the exercise would give me practice with the tools I’d use in the role.
+Roomline uses `gemini-3.5-flash-lite` by default. Gemini includes a quote from the guest’s message with each item. The backend verifies the quote and confirms the stay is still active. The key stays on the server. If a key is invalid or expired, Roomline can try a backup. Quota and processing failures go to **Needs review**.
 
-- **Vue 3** powers the staff board and guest form. I added **TypeScript** to make the API data types explicit and chose **Vite** for a simple build for this small app.
-- **FastAPI** exposes the room and guest request endpoints. **Pydantic** validates API inputs and Gemini’s structured output.
-- **Firestore** stores the hosted demo. A transaction saves a room’s status and its cleaning task together. **SQLite** keeps local development and tests easy to run.
-- **Vercel** serves the frontend and API from one public URL, so reviewers can open the demo directly.
+## Booking updates, tests and next steps
 
-## How Gemini fits in
+Rooms with an arrival today appear first in each status group. The API uses event IDs to catch repeats and occurrence times to keep a late checkout from undoing a newer check-in. Tests cover those cases, the room transitions, and Gemini’s review fallback. The [README](https://github.com/umerumer77/heybutler-exercise/blob/main/README.md) has sample events and test commands.
 
-I chose Gemini to interpret natural guest messages and return structured output that the Python backend can validate. The system prompt asks for a **task** for a concrete housekeeping action, a **note** for a preference or restriction, and **review** for unclear or out-of-scope requests. Each proposed item includes an exact quote from the guest’s message. Python checks that quote, validates the output and confirms the stay is still active before saving room items.
-
-The default model is `gemini-3.5-flash-lite`. The primary key is configured on the server as `GEMINI_API_KEY_1`, with up to three optional backup slots. Roomline tries a backup when Gemini rejects a key as invalid or expired. If a quota is reached, Gemini fails, or the response calls for a staff decision, Roomline sends the original message to **Needs review**.
-
-## Messy updates and arrival priority
-
-Booking systems can send a check-in or checkout to the API. Roomline records the event ID to catch repeats and compares the time the event happened with the room’s latest booking update. This keeps a late checkout from undoing a newer check-in. Rooms with an arrival today appear first within their status group, using the hotel’s local date.
-
-## Tests and trade-offs
-
-The tests cover room transitions, cleaner assignment, duplicate and late booking events, and what happens when Gemini succeeds, fails or reaches its quota. The [README](https://github.com/umerumer77/heybutler-exercise/blob/main/README.md) has the commands and sample booking events.
-
-The demo uses fictional rooms and a shared board link so anyone can try it. For a live hotel, I’d add staff sign-in, verified guest stay links, and authenticated updates from a real property management system.
+The demo uses fictional rooms. For a live hotel, I’d add staff sign-in, verified guest stay links, and authenticated booking updates from the hotel’s system.
